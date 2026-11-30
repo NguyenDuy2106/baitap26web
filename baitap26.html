@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài tập 26 - Game Kiểm Tra Tốc Độ (3 Levels &amp; Top 5)</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 14px;
+            line-height: 1.5;
+        }
+        .wrap {
+            width: 640px;
+            max-width: 100%;
+        }
+        h1 {
+            text-align: center;
+            font-size: 22px;
+            color: #0f172a;
+            margin-bottom: 14px;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 10px;
+        }
+        .btn {
+            padding: 8px 13px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+            transition: 0.15s;
+        }
+        .btn:hover { background: #e2e8f0; }
+        .btn-primary {
+            background: #16a34a;
+            color: #ffffff;
+            border-color: #16a34a;
+        }
+        .btn-primary:hover { background: #15803d; }
+        .toolbar input, .toolbar select {
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        #player-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 10px;
+            display: none;
+        }
+        .hud {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .hud .val { color: #38bdf8; font-weight: 800; }
+        #arena {
+            width: 600px;
+            max-width: 100%;
+            height: 400px;
+            margin: 0 auto 14px;
+            background: #e0f2fe;
+            border: 2px solid #94a3b8;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            transition: background-color 0.3s ease;
+            user-select: none;
+        }
+        #arena.locked {
+            pointer-events: none;
+            opacity: 0.85;
+        }
+        #target {
+            width: 44px;
+            height: 44px;
+            background: radial-gradient(circle at 35% 35%, #f87171, #dc2626);
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            position: absolute;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+        }
+        #level-toast {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(22, 163, 74, 0.92);
+            color: #ffffff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            display: none;
+            pointer-events: none;
+        }
+        #result-box {
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            color: #166534;
+            padding: 12px 16px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 14px;
+            display: none;
+        }
+        .leaderboard {
+            background: #ffffff;
+            padding: 16px 18px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .leaderboard-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .leaderboard h3 { font-size: 15px; color: #1e3a8a; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: center; }
+        th { background: #f8fafc; color: #334155; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <h1>Bài tập 26: Game Kiểm Tra Tốc Độ Phản Xạ (3 Levels)</h1>
+
+        <div class="toolbar">
+            <button id="bg-btn" type="button" class="btn">Đổi màu nền ngẫu nhiên</button>
+            <button id="player-btn" type="button" class="btn">Người chơi</button>
+            <label for="player-name-input" style="font-size:13px; font-weight:600;">Tên:</label>
+            <input id="player-name-input" type="text" value="Nguyễn Duy (241A010473)" style="width:170px;">
+            <label for="time-select" style="font-size:13px; font-weight:600;">Thời gian:</label>
+            <select id="time-select">
+                <option value="15">15 giây</option>
+                <option value="20">20 giây</option>
+                <option value="30" selected>30 giây</option>
+                <option value="45">45 giây</option>
+                <option value="60">60 giây</option>
+            </select>
+            <button id="start-btn" type="button" class="btn btn-primary">Bắt đầu chơi</button>
+        </div>
+
+        <div id="player-badge"></div>
+
+        <div class="hud">
+            <div>Level: <span id="level-display" class="val">1 (Chậm)</span></div>
+            <div>Tiến độ: <span id="level-progress" class="val">0 / 9 điểm lên Lv2</span></div>
+            <div>Tổng điểm: <span id="score" class="val">0</span></div>
+            <div>Còn lại: <span id="timer" class="val">30</span>s</div>
+        </div>
+
+        <div id="arena">
+            <div id="level-toast"></div>
+            <div id="target"></div>
+        </div>
+
+        <div id="result-box"></div>
+
+        <section class="leaderboard">
+            <div class="leaderboard-head">
+                <h3>Top 5 Người Chơi Tốt Nhất</h3>
+                <button id="clear-lb-btn" type="button" class="btn" style="padding:4px 10px; font-size:12px;">Xóa bảng</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hạng</th>
+                        <th>Người chơi</th>
+                        <th>Tổng điểm</th>
+                        <th>Level đạt</th>
+                        <th>Thời gian</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+        </section>
+    </div>
+
+    <script>
+        const arena = document.getElementById('arena');
+        const target = document.getElementById('target');
+        const levelToast = document.getElementById('level-toast');
+        const scoreEl = document.getElementById('score');
+        const levelDisplay = document.getElementById('level-display');
+        const levelProgress = document.getElementById('level-progress');
+        const timerEl = document.getElementById('timer');
+        const startBtn = document.getElementById('start-btn');
+        const bgBtn = document.getElementById('bg-btn');
+        const playerBtn = document.getElementById('player-btn');
+        const playerBadge = document.getElementById('player-badge');
+        const playerNameInput = document.getElementById('player-name-input');
+        const timeSelect = document.getElementById('time-select');
+        const resultBox = document.getElementById('result-box');
+        const leaderboardBody = document.getElementById('leaderboard-body');
+        const clearLbBtn = document.getElementById('clear-lb-btn');
+
+        const BG_COLORS = ['#e0f2fe', '#fef3c7', '#dcfce7', '#fce7f3', '#ede9fe', '#ffedd5', '#f0fdf4'];
+        const LEVELS = {
+            1: { name: '1 (Chậm)', speed: 1400, maxScore: 12 },      // > 2/3 của 12 = > 8 (9 điểm lên Lv2)
+            2: { name: '2 (Trung bình)', speed: 950, maxScore: 15 }, // > 2/3 của 15 = > 10 (11 điểm lên Lv3)
+            3: { name: '3 (Nhanh)', speed: 600, maxScore: 21 }
+        };
+
+        let totalScore = 0;
+        let levelScore = 0;
+        let currentLevel = 1;
+        let selectedTime = 30;
+        let timeLeft = 30;
+        let isPlaying = false;
+        let countdownInterval = null;
+        let moveInterval = null;
+        let toastTimeout = null;
+
+        function getLeaderboard() {
+            try {
+                return JSON.parse(localStorage.getItem('bt26_top5_v2') || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function renderLeaderboard() {
+            const list = getLeaderboard();
+            leaderboardBody.textContent = '';
+            if (list.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 5;
+                td.textContent = 'Chưa có lượt chơi nào được lưu.';
+                tr.appendChild(td);
+                leaderboardBody.appendChild(tr);
+                return;
+            }
+            list.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                [index + 1, item.name, item.score, 'Level ' + item.level, item.duration + 's'].forEach(val => {
+                    const td = document.createElement('td');
+                    td.textContent = val;
+                    tr.appendChild(td);
+                });
+                leaderboardBody.appendChild(tr);
+            });
+        }
+
+        function saveTop5() {
+            const list = getLeaderboard();
+            const playerName = playerNameInput.value.trim() || 'Nguyễn Duy (241A010473)';
+            list.push({
+                name: playerName,
+                score: totalScore,
+                level: currentLevel,
+                duration: selectedTime
+            });
+            list.sort((a, b) => b.score - a.score);
+            const top5 = list.slice(0, 5);
+            try {
+                localStorage.setItem('bt26_top5_v2', JSON.stringify(top5));
+            } catch (e) {}
+            renderLeaderboard();
+        }
+
+        function showLevelToast(msg) {
+            levelToast.textContent = msg;
+            levelToast.style.display = 'block';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { levelToast.style.display = 'none'; }, 1600);
+        }
+
+        function updateLevelUI() {
+            const cfg = LEVELS[currentLevel];
+            levelDisplay.textContent = cfg.name;
+            if (currentLevel < 3) {
+                const needed = Math.floor((2 / 3) * cfg.maxScore) + 1;
+                levelProgress.textContent = levelScore + ' / ' + needed + ' điểm lên Lv' + (currentLevel + 1);
+            } else {
+                levelProgress.textContent = 'Đang ở Level tối đa!';
+            }
+        }
+
+        function moveTarget() {
+            const maxX = Math.max(0, arena.clientWidth - 44);
+            const maxY = Math.max(0, arena.clientHeight - 44);
+            target.style.left = Math.floor(Math.random() * maxX) + 'px';
+            target.style.top = Math.floor(Math.random() * maxY) + 'px';
+        }
+
+        function resetMoveTimer() {
+            clearInterval(moveInterval);
+            moveInterval = setInterval(moveTarget, LEVELS[currentLevel].speed);
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(countdownInterval);
+            clearInterval(moveInterval);
+            target.style.display = 'none';
+            arena.classList.add('locked');
+            resultBox.style.display = 'block';
+            resultBox.textContent = 'Hết giờ! Đã khóa thao tác. Tổng số điểm bạn đạt được: ' + totalScore + ' điểm (Level ' + currentLevel + ').';
+            saveTop5();
+        }
+
+        bgBtn.addEventListener('click', () => {
+            const color = BG_COLORS[Math.floor(Math.random() * BG_COLORS.length)];
+            arena.style.backgroundColor = color;
+        });
+
+        playerBtn.addEventListener('click', () => {
+            playerBadge.style.display = 'block';
+            playerBadge.textContent = 'Mã sinh viên: 241A010473 — Họ tên: Nguyễn Duy';
+        });
+
+        clearLbBtn.addEventListener('click', () => {
+            try { localStorage.removeItem('bt26_top5_v2'); } catch (e) {}
+            renderLeaderboard();
+        });
+
+        startBtn.addEventListener('click', () => {
+            clearInterval(countdownInterval);
+            clearInterval(moveInterval);
+            totalScore = 0;
+            levelScore = 0;
+            currentLevel = 1;
+            selectedTime = parseInt(timeSelect.value, 10) || 30;
+            timeLeft = selectedTime;
+            isPlaying = true;
+
+            arena.classList.remove('locked');
+            scoreEl.textContent = totalScore;
+            timerEl.textContent = timeLeft;
+            resultBox.style.display = 'none';
+            target.style.display = 'block';
+            updateLevelUI();
+            moveTarget();
+            resetMoveTimer();
+
+            countdownInterval = setInterval(() => {
+                timeLeft -= 1;
+                timerEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        });
+
+        target.addEventListener('click', () => {
+            if (!isPlaying) return;
+            totalScore += 1;
+            levelScore += 1;
+            scoreEl.textContent = totalScore;
+
+            if (currentLevel < 3) {
+                const threshold = (2 / 3) * LEVELS[currentLevel].maxScore;
+                if (levelScore > threshold) {
+                    currentLevel += 1;
+                    levelScore = 0;
+                    showLevelToast('Chúc mừng! Đã chuyển lên Level ' + LEVELS[currentLevel].name);
+                }
+            }
+            updateLevelUI();
+            moveTarget();
+            resetMoveTimer();
+        });
+
+        renderLeaderboard();
+    </script>
+</body>
+</html>
